@@ -1,8 +1,7 @@
 import pandas as pd
 from pathlib import Path
 
-
-def load_raw_tables(data_dir = "data/") -> dict[str, pd.DataFrame]:
+def load_raw_tables(data_dir = "../data/") -> dict[str, pd.DataFrame]:
     
     data_dir = Path(data_dir)
 
@@ -22,12 +21,10 @@ def load_raw_tables(data_dir = "data/") -> dict[str, pd.DataFrame]:
         "customers": pd.read_csv(data_dir / "olist_customers_dataset.csv"),
         "category_translation": pd.read_csv(
             data_dir / "product_category_name_translation.csv"
-        ),
+        )
     }
 
-
     return tables
-
 
 def build_master_df(tables: dict[str, pd.DataFrame]) -> pd.DataFrame:
 
@@ -103,4 +100,3 @@ def build_daily_series(df: pd.DataFrame) -> pd.DataFrame:
     print(f"  Zeros : {(daily['revenue'] == 0).sum()} days")
 
     return daily
-
