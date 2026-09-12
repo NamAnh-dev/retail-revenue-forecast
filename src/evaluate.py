@@ -6,27 +6,36 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error
 from sklearn.model_selection import TimeSeriesSplit
 
 
-def mape(y_true: np.ndarray, y_pred: np.ndarray, eps: float = 1e-8) -> float:
-    return np.mean(np.abs((y_true - y_pred) / (y_true + eps))) * 100
+def mape(y_true: np.ndarray, y_pred: np.ndarray) -> float:
+    y_true = np.asarray(y_true, dtype=float)
+    y_pred = np.asarray(y_pred, dtype=float)
+    mask = y_true != 0
+    if not mask.any():
+        return np.nan
+    return np.mean(np.abs((y_true[mask] - y_pred[mask]) / y_true[mask])) * 100
+
+
+def wape(y_true: np.ndarray, y_pred: np.ndarray) -> float:
+    y_true = np.asarray(y_true, dtype=float)
+    y_pred = np.asarray(y_pred, dtype=float)
+    denom = np.sum(np.abs(y_true))
+    if denom == 0:
+        return np.nan
+    return np.sum(np.abs(y_true - y_pred)) / denom * 100
+
 
 def compute_metrics(y_true: np.ndarray, y_pred: np.ndarray) -> dict:
     return {
         "MAE":  mean_absolute_error(y_true, y_pred),
         "RMSE": np.sqrt(mean_squared_error(y_true, y_pred)),
         "MAPE": mape(y_true, y_pred),
+        "WAPE": wape(y_true, y_pred),
     }
 
 
-def time_series_cv(
-    model,
-    X: pd.DataFrame,
-    y: pd.Series,
-    n_splits: int = 5,
-    verbose: bool = True,
-) -> dict:
-    
+def time_series_cv(model,X: pd.DataFrame,y: pd.Series,n_splits: int = 5,verbose: bool = True,) -> dict:
     tscv = TimeSeriesSplit(n_splits=n_splits)
-    fold_results = {"MAE": [], "RMSE": [], "MAPE": []}
+    fold_results = {"MAE": [], "RMSE": [], "MAPE": [], "WAPE": []}
 
     for fold, (train_idx, test_idx) in enumerate(tscv.split(X), 1):
         X_train, X_test = X.iloc[train_idx], X.iloc[test_idx]
@@ -44,11 +53,12 @@ def time_series_cv(
                 f"  Fold {fold}/{n_splits} — "
                 f"MAE: {metrics['MAE']:>8,.0f} | "
                 f"RMSE: {metrics['RMSE']:>8,.0f} | "
+                f"WAPE: {metrics['WAPE']:>5.1f}% | "
                 f"MAPE: {metrics['MAPE']:>5.1f}%"
             )
 
     summary = {}
-    for k in ["MAE", "RMSE", "MAPE"]:
+    for k in ["MAE", "RMSE", "MAPE", "WAPE"]:
         summary[k]             = fold_results[k]
         summary[f"mean_{k}"]   = np.mean(fold_results[k])
         summary[f"std_{k}"]    = np.std(fold_results[k])
@@ -59,7 +69,10 @@ def time_series_cv(
 def baseline_last_week(daily: pd.DataFrame) -> dict:
     valid = daily.dropna(subset=["lag_7"])
     metrics = compute_metrics(valid["revenue"].values, valid["lag_7"].values)
-    print(f"  Baseline (lag_7) — MAE: {metrics['MAE']:,.0f} | MAPE: {metrics['MAPE']:.1f}%")
+    print(
+        f"  Baseline (lag_7) — MAE: {metrics['MAE']:,.0f} | "
+        f"WAPE: {metrics['WAPE']:.1f}% | MAPE: {metrics['MAPE']:.1f}%"
+    )
     return metrics
 
 
@@ -68,18 +81,25 @@ def plot_model_comparison(results: dict[str, dict], save_path: str | None = None
     models = list(results.keys())
     mae    = [results[m]["mean_MAE"]  for m in models]
     rmse   = [results[m]["mean_RMSE"] for m in models]
-    mape_  = [results[m]["mean_MAPE"] for m in models]
+
+    wape_  = [results[m].get("mean_WAPE", results[m].get("mean_MAPE")) for m in models]
 
     fig, axes = plt.subplots(1, 3, figsize=(14, 4))
-    colors = ["#378ADD", "#1D9E75", "#D85A30", "#7F77DD"]
+
+    base_colors = ["#378ADD", "#1D9E75", "#D85A30", "#7F77DD", "#E0A93E", "#B25FA8"]
+    if len(models) <= len(base_colors):
+        colors = base_colors[:len(models)]
+    else:
+        cmap = plt.get_cmap("tab10")
+        colors = [cmap(i) for i in range(len(models))]
 
     for ax, vals, title, fmt in zip(
         axes,
-        [mae, rmse, mape_],
-        ["MAE (BRL)", "RMSE (BRL)", "MAPE (%)"],
+        [mae, rmse, wape_],
+        ["MAE (BRL)", "RMSE (BRL)", "WAPE (%)"],
         ["{:,.0f}", "{:,.0f}", "{:.1f}%"],
     ):
-        bars = ax.bar(models, vals, color=colors[:len(models)], width=0.5)
+        bars = ax.bar(models, vals, color=colors, width=0.5)
         ax.set_title(title, fontsize=13, fontweight="bold", pad=10)
         ax.set_ylabel(title)
         ax.tick_params(axis="x", rotation=15)

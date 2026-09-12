@@ -25,8 +25,8 @@ Retail operations teams need **accurate short-term revenue forecasts** (7–30 d
 | Property            | Value               |
 | ------------------- | ------------------- |
 | Period              | Sep 2016 – Oct 2018 |
-| Orders (delivered)  | ~97,000             |
-| Unique customers    | ~96,000             |
+| Orders (delivered)  | 96,477              |
+| Unique customers    | 93,357              |
 | Product categories  | 73                  |
 | Features engineered | 19                  |
 
@@ -68,6 +68,14 @@ Peak purchasing hours are 10:00–21:00 on weekdays. Weekend traffic drops ~15�
 
 ![RFM Segments](images/rfm_segments.png)
 Champions represent a small fraction of customers but generate disproportionate revenue.
+
+====== segment ========
+At Risk 23270
+Loyal 22817
+Needs Attention 17494
+Champions 12226
+Recent 11635
+Lost 5915
 
 ---
 

@@ -101,21 +101,29 @@ FEATURE_COLS = [
 TARGET_COL = "revenue"
 
 def compute_rfm(df: pd.DataFrame):
+    if "customer_unique_id" not in df.columns:
+        raise KeyError(
+            "customer_unique_id not found -- update data_loader.build_master_df "
+            "to merge it in from the customers table before calling compute_rfm."
+        )
 
     snapshot_date = df["date"].max() + pd.Timedelta(days=1)
 
-    rfm = df.groupby("customer_id").agg(
+    rfm = df.groupby("customer_unique_id").agg(
         recency   = ("date", lambda x: (snapshot_date - x.max()).days),
         frequency = ("order_id", "nunique"),
         monetary  = ("payment_value", "sum"),
     ).reset_index()
 
-    # Score: Recency ngược (thấp = tốt → score cao)
-    rfm["R_score"] = pd.qcut(rfm["recency"], 4, labels=[4, 3, 2, 1]).astype(int)
+    rfm["R_score"] = pd.qcut(
+        rfm["recency"].rank(method="first", ascending=False), 4, labels=[1, 2, 3, 4]
+    ).astype(int)
     rfm["F_score"] = pd.qcut(
         rfm["frequency"].rank(method="first"), 4, labels=[1, 2, 3, 4]
     ).astype(int)
-    rfm["M_score"] = pd.qcut(rfm["monetary"], 4, labels=[1, 2, 3, 4]).astype(int)
+    rfm["M_score"] = pd.qcut(
+        rfm["monetary"].rank(method="first"), 4, labels=[1, 2, 3, 4]
+    ).astype(int)
 
     rfm["RFM_total"] = rfm["R_score"] + rfm["F_score"] + rfm["M_score"]
 
@@ -140,4 +148,3 @@ def _assign_segment(row: pd.Series) -> str:
         return "Lost"
     else:
         return "Needs Attention"
-

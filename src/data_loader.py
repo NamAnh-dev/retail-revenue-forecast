@@ -49,7 +49,10 @@ def build_master_df(tables: dict[str, pd.DataFrame]) -> pd.DataFrame:
         .merge(order_items[["order_id", "product_id", "price", "freight_value"]], on="order_id")
         .merge(products[["product_id", "product_category_name", "category_en"]], on="product_id")
         .merge(payment_agg, on="order_id")
-        .merge(customers[["customer_id", "customer_state", "customer_city"]], on="customer_id")
+        .merge(
+            customers[["customer_id", "customer_unique_id", "customer_state", "customer_city"]],
+            on="customer_id",
+        )
     )
 
     df = df[df["order_status"] == "delivered"].copy()
@@ -69,7 +72,7 @@ def build_master_df(tables: dict[str, pd.DataFrame]) -> pd.DataFrame:
     print(f"  Shape      : {df.shape}")
     print(f"  Date range : {df['date'].min().date()} → {df['date'].max().date()}")
     print(f"  Orders     : {df['order_id'].nunique():,}")
-    print(f"  Customers  : {df['customer_id'].nunique():,}")
+    print(f"  Customers  : {df['customer_unique_id'].nunique():,}")
     print(f"  Categories : {df['category_en'].nunique()}")
     print(f"  Missing %  :\n{(df.isnull().mean() * 100).round(2).to_string()}")
 
