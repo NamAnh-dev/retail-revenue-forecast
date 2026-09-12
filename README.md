@@ -69,13 +69,7 @@ Peak purchasing hours are 10:00â€“21:00 on weekdays. Weekend traffic drops ~15â€
 ![RFM Segments](images/rfm_segments.png)
 Champions represent a small fraction of customers but generate disproportionate revenue.
 
-====== segment ========
-At Risk 23270
-Loyal 22817
-Needs Attention 17494
-Champions 12226
-Recent 11635
-Lost 5915
+At Risk: 23270 | Loyal: 22817 | Needs Attention: 17494 | Champions: 12226 | Recent: 11635 | |Lost: 5915
 
 ---
 
