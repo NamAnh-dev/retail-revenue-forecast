@@ -1,3 +1,8 @@
-from .data_loader import load_raw_tables, build_master_df, build_daily_series
-from .features import build_feature_matrix, compute_rfm, FEATURE_COLS, TARGET_COL
-from .evaluate import time_series_cv, baseline_last_week, plot_model_comparison, plot_predictions, plot_feature_importance
+"""Reusable code for the notebooks.
+
+config.py       paths, analysis window, forecast horizon
+data_loader.py  load Olist CSVs -> item table -> order table -> daily revenue
+features.py     time-series features for the forecasting model
+customers.py    RFM segmentation and cohort retention
+evaluate.py     metrics, baselines, time-series CV, plots
+"""
