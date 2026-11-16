@@ -90,7 +90,7 @@ def build_master_df(tables: dict[str, pd.DataFrame]) -> pd.DataFrame:
 
     print("\n=== Master DataFrame (one row per item) ===")
     print(f"  Shape      : {df.shape}")
-    print(f"  Date range : {df['date'].min().date()} → {df['date'].max().date()}")
+    print(f"  Date range : {df['date'].min().date()} to {df['date'].max().date()}")
     print(f"  Orders     : {df['order_id'].nunique():,}")
     print(f"  Customers  : {df['customer_unique_id'].nunique():,}")
     print(f"  Categories : {df['category_en'].nunique()}")
@@ -140,7 +140,7 @@ def build_daily_series(
     daily = daily.reindex(full_range, fill_value=0).rename_axis("date").reset_index()
 
     print("\n=== Daily Series ===")
-    print(f"  Range : {daily['date'].min().date()} → {daily['date'].max().date()}")
+    print(f"  Range : {daily['date'].min().date()} to {daily['date'].max().date()}")
     print(f"  Days  : {len(daily)}")
     print(f"  Mean  : {daily['revenue'].mean():,.0f} BRL/day")
     print(f"  Max   : {daily['revenue'].max():,.0f} BRL")

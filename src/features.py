@@ -13,7 +13,6 @@ NATIONAL_HOLIDAYS = pd.to_datetime([
     "2018-01-01", "2018-02-12", "2018-02-13", "2018-03-30", "2018-04-21", "2018-05-01",
     "2018-05-31", "2018-09-07", "2018-10-12", "2018-11-02", "2018-11-15", "2018-12-25",
 ])
-_HOLIDAY_SET = set(NATIONAL_HOLIDAYS)
 
 # Black Friday is a shopping event, not a day off -> kept separate from the holidays above.
 # Mixing both in one flag hides the effect: holidays lower online sales, Black Friday multiplies them.
@@ -66,12 +65,12 @@ def add_holiday_features(df: pd.DataFrame):
     df["is_post_holiday"] = df["date"].isin(NATIONAL_HOLIDAYS + pd.Timedelta(days=1)).astype(int)
     df["is_black_friday"] = df["date"].isin(BLACK_FRIDAYS).astype(int)
 
+    # Days since the most recent holiday. Looked up in the holiday calendar (not in the data),
+    # so the first rows of the series also get a real value.
     days_since = []
-    last_holiday = None
     for dt in df["date"]:
-        if dt in _HOLIDAY_SET:
-            last_holiday = dt
-        days_since.append((dt - last_holiday).days if last_holiday is not None else 999)
+        last_holiday = NATIONAL_HOLIDAYS[NATIONAL_HOLIDAYS <= dt].max()
+        days_since.append((dt - last_holiday).days)
     df["days_since_holiday"] = days_since
     return df
 
@@ -89,8 +88,25 @@ def build_feature_matrix(daily: pd.DataFrame, horizon: int = HORIZON):
     daily = daily.dropna().reset_index(drop=True)
 
     print(f"Feature matrix: {daily.shape[0]} rows x {daily.shape[1]} cols "
-          f"({daily['date'].min().date()} → {daily['date'].max().date()})")
+          f"({daily['date'].min().date()} to {daily['date'].max().date()})")
     return daily
+
+
+def build_future_features(daily: pd.DataFrame, horizon: int = HORIZON):
+    """Feature rows for the `horizon` days AFTER the last day in `daily` (revenue not known yet).
+
+    This works because every feature is either calendar-based or at least `horizon` days old.
+    """
+    daily = daily.sort_values("date").reset_index(drop=True)
+    future_dates = pd.date_range(daily["date"].max() + pd.Timedelta(days=1), periods=horizon, freq="D")
+    future = pd.DataFrame({"date": future_dates, "revenue": np.nan})
+
+    full = pd.concat([daily[["date", "revenue"]], future], ignore_index=True)
+    full = add_lag_features(full)
+    full = add_rolling_features(full, shift=horizon)
+    full = add_calendar_features(full)
+    full = add_holiday_features(full)
+    return full.tail(horizon).reset_index(drop=True)
 
 
 FEATURE_COLS = [

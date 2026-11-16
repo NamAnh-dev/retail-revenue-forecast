@@ -7,7 +7,7 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error
 from sklearn.model_selection import TimeSeriesSplit
 
 
-# ── Metrics ────────────────────────────────────────────────────────────────
+# ---- Metrics ----
 def mape(y_true: np.ndarray, y_pred: np.ndarray) -> float:
     y_true = np.asarray(y_true, dtype=float)
     y_pred = np.asarray(y_pred, dtype=float)
@@ -36,7 +36,7 @@ def compute_metrics(y_true: np.ndarray, y_pred: np.ndarray) -> dict:
     }
 
 
-# ── Baselines ──────────────────────────────────────────────────────────────
+# ---- Baselines ----
 class NaiveBaseline:
     """A "model" with no learning: predicts the average of some feature columns.
 
@@ -56,16 +56,20 @@ class NaiveBaseline:
         return X[self.cols].mean(axis=1).to_numpy()
 
 
-# ── Evaluation ─────────────────────────────────────────────────────────────
+# ---- Evaluation ----
 def time_series_cv(
     model,
     X: pd.DataFrame,
     y: pd.Series,
     n_splits: int = 5,
+    gap: int = 0,
     verbose: bool = True,
 ) -> dict:
-    """Expanding-window CV: each fold trains on the past and tests on the next block of days."""
-    tscv = TimeSeriesSplit(n_splits=n_splits)
+    """Expanding-window CV: each fold trains on the past and tests on the next block of days.
+
+    gap = number of days left out between the end of train and the start of test.
+    """
+    tscv = TimeSeriesSplit(n_splits=n_splits, gap=gap)
     fold_results = {"MAE": [], "RMSE": [], "MAPE": [], "WAPE": []}
 
     for fold, (train_idx, test_idx) in enumerate(tscv.split(X), 1):
@@ -104,7 +108,7 @@ def fit_and_evaluate(model, X_train, y_train, X_test, y_test) -> tuple[dict, np.
     return compute_metrics(y_test, preds), preds
 
 
-# ── Visualization ──────────────────────────────────────────────────────────
+# ---- Visualization ----
 def plot_model_comparison(results: dict[str, dict], title: str, save_path: str | None = None):
     models = list(results.keys())
     mae    = [results[m]["MAE"]  for m in models]
@@ -197,7 +201,7 @@ def plot_feature_importance(
 
     for bar in bars:
         ax.text(
-            bar.get_width(),
+            max(bar.get_width(), 0),      # negative bars: put the label right of the zero line
             bar.get_y() + bar.get_height() / 2,
             " " + value_fmt.format(bar.get_width()),
             va="center", fontsize=9,
