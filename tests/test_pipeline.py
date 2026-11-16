@@ -7,7 +7,8 @@ import pandas as pd
 
 from src.customers import compute_rfm
 from src.data_loader import build_daily_series, build_order_df
-from src.features import FEATURE_COLS, build_feature_matrix
+from src.evaluate import wape
+from src.features import FEATURE_COLS, add_holiday_features, build_feature_matrix, build_future_features
 
 
 def test_multi_item_order_is_counted_once():
@@ -63,3 +64,28 @@ def test_only_repeat_buyers_are_loyal_or_at_risk():
     assert rfm.loc["c0", "segment"] in {"Loyal", "At Risk"}
     one_time = rfm.drop(index="c0")
     assert not one_time["segment"].isin({"Loyal", "At Risk"}).any()
+
+
+def test_days_since_holiday_uses_the_calendar_not_the_data():
+    # The series starts on 3 Jan 2018, two days after New Year. The holiday itself is not in the data.
+    daily = pd.DataFrame({"date": pd.date_range("2018-01-03", periods=3, freq="D")})
+
+    out = add_holiday_features(daily)
+
+    assert out["days_since_holiday"].tolist() == [2, 3, 4]
+
+
+def test_future_features_are_complete_for_the_next_7_days():
+    dates = pd.date_range("2018-01-01", periods=100, freq="D")
+    daily = pd.DataFrame({"date": dates, "revenue": np.arange(100, dtype=float)})
+
+    future = build_future_features(daily, horizon=7)
+
+    assert future["date"].tolist() == list(pd.date_range("2018-04-11", periods=7, freq="D"))
+    assert not future[FEATURE_COLS].isna().any().any()   # every feature is known without future revenue
+    assert future["lag_7"].tolist() == [93.0, 94.0, 95.0, 96.0, 97.0, 98.0, 99.0]
+
+
+def test_wape():
+    # errors 10 and 20 on a total of 200 -> 15%
+    assert wape([100, 100], [90, 120]) == 15.0
