@@ -1,5 +1,7 @@
 # Retail Revenue Forecasting
 
+[![tests](https://github.com/NamAnh-dev/retail-revenue-forecast/actions/workflows/tests.yml/badge.svg)](https://github.com/NamAnh-dev/retail-revenue-forecast/actions/workflows/tests.yml)
+
 ### Olist Brazil E-commerce · Time Series · Machine Learning · Customer Analytics
 
 > Forecast **daily revenue 7 days ahead** for a Brazilian e-commerce marketplace, check whether ML is actually better than a rule a planner could build in Excel, and find out what drives that revenue.
@@ -80,6 +82,10 @@ WAPE = total absolute error / total revenue. Average daily revenue in the hold-o
 - For weekly totals "last week's revenue" is the best (15.1% vs 16.6% for Gradient Boosting).
 - Conclusion: with 19 months of data and only revenue-history and calendar features, ML is **not better** than the simple rules.
 
+The same numbers are produced by `python -m src.train` and saved in [`reports/`](reports/) (`cv_results.csv`, `holdout_results.csv`, `metrics.json`).
+
+**Next week's forecast** (`python -m src.predict` → [`reports/next_week_forecast.csv`](reports/next_week_forecast.csv)): for 20–26 Aug 2018 the 4-week average gives about 301k BRL and Gradient Boosting about 199k. The rule is pulled up by a strong first half of August; the model expects a return to the usual ~35k per day. The snapshot ends before that week, so neither can be checked. A planner would get the rule as the default and the model as a second opinion.
+
 ![CV folds](images/cv_folds.png)
 
 ![Actual vs Predicted](images/actual_vs_predicted.png)
@@ -125,6 +131,15 @@ Fewer than 1% of customers order again in the month after their first purchase, 
 
 ---
 
+## What I Learned
+
+- **Check the grain before summing.** One join turned order payments into item rows and inflated revenue by 28%; a unit test now guards it.
+- **The split matters more than the algorithm.** An earlier version trained right up to the test day, and Gradient Boosting looked clearly better than the rule (19.7% vs 24.3% WAPE). After adding the 6-day gap (and a small holiday-feature fix) it scored 23.9%, and the advantage was gone.
+- **Pick the model before the hold-out, then check if the win is real.** A 2-point gap looked like a result until a weekly bootstrap and a seed check showed it was within noise.
+- **A baseline is a result, not a formality.** Telling a planner "the 4-week average is as good as ML" is a useful, cheap answer.
+
+---
+
 ## Limitations & Next Steps
 
 - Only ~19 months of usable data: yearly effects (Black Friday, Christmas) are seen at most once.
@@ -142,8 +157,9 @@ Next: add demand drivers, model revenue relative to its recent level so tree mod
 retail-revenue-forecast/
 │
 ├── README.md
-├── requirements.txt
+├── requirements.txt                   ← pinned versions (Python 3.12)
 ├── pytest.ini
+├── .github/workflows/tests.yml        ← runs the tests on every push
 │
 ├── data/                              ← Olist CSVs (not in git, see data/README.md)
 │
@@ -157,34 +173,37 @@ retail-revenue-forecast/
 │   ├── config.py                      ← Paths, analysis window, horizon, gap, test size
 │   ├── data_loader.py                 ← CSVs → item table → order table → daily revenue
 │   ├── features.py                    ← Time-series features (history and next 7 days)
-│   ├── customers.py                   ← RFM & cohort retention
-│   └── evaluate.py                    ← Metrics, baselines, CV, plots
+│   ├── evaluate.py                    ← Metrics, naive baseline, time-series CV, plots
+│   ├── models.py                      ← Candidate models, split, tuning grid, weekly bootstrap
+│   ├── train.py                       ← CV → choose → hold-out → save model and reports
+│   ├── predict.py                     ← Forecast for the next 7 days
+│   └── customers.py                   ← RFM & cohort retention
 │
-├── tests/
-│   └── test_pipeline.py               ← No double counting, no leakage, holiday/future features, RFM rules
+├── tests/                             ← 22 tests on tiny hand-made data, one file per module
 │
+├── reports/                           ← Result tables written by src/train.py and src/predict.py
 └── images/                            ← Charts used in this README
 ```
+
+The notebooks and the scripts use the same functions from `src/`, so they give the same numbers.
 
 ---
 
 ## How to Run
 
 ```bash
-# 1. Clone and set up (Python 3.12)
-git clone https://github.com/NamAnh-dev/retail-revenue-forecast.git
-cd retail-revenue-forecast
 python -m venv venv
-venv\Scripts\activate            # macOS/Linux: source venv/bin/activate
+venv\Scripts\activate             # macOS/Linux: source venv/bin/activate
 pip install -r requirements.txt
+pytest -q                          # 22 unit tests, no Kaggle data needed
+```
 
-# 2. Download the dataset from Kaggle and unzip the CSVs into data/
+With the Olist CSVs in `data/` (see [`data/README.md`](data/README.md)):
 
-# 3. Check the core logic
-pytest -q
-
-# 4. Run the notebooks in order (01 → 04)
-jupyter notebook
+```bash
+python -m src.train       # CV, tuning, hold-out  -> reports/*.csv, reports/metrics.json, models/
+python -m src.predict     # next 7 days           -> reports/next_week_forecast.csv
+jupyter nbconvert --to notebook --execute --inplace notebooks/*.ipynb
 ```
 
 ---
