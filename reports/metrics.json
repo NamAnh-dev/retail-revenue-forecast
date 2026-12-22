@@ -1,0 +1,36 @@
+{
+  "train_period": [
+    "2017-02-10",
+    "2018-05-15"
+  ],
+  "test_period": [
+    "2018-05-22",
+    "2018-08-19"
+  ],
+  "best_ml_model": "Gradient Boosting (tuned)",
+  "best_baseline": "Naive: 4-week avg",
+  "tuned_params": {
+    "learning_rate": 0.1,
+    "max_depth": 4,
+    "n_estimators": 100
+  },
+  "cv_wape": {
+    "Gradient Boosting (tuned)": 25.4,
+    "Naive: 4-week avg": 23.04
+  },
+  "holdout_wape": {
+    "Gradient Boosting (tuned)": 22.6,
+    "Naive: last week": 24.3,
+    "Naive: 4-week avg": 25.07
+  },
+  "holdout_wape_diff_points": -2.47,
+  "holdout_wape_diff_95_interval": [
+    -6.81,
+    1.99
+  ],
+  "holdout_weekly_wape": {
+    "Gradient Boosting (tuned)": 16.64,
+    "Naive: last week": 15.08,
+    "Naive: 4-week avg": 20.0
+  }
+}
