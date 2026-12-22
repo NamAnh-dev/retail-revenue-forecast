@@ -147,3 +147,10 @@ def build_daily_series(
     print(f"  Zeros : {(daily['revenue'] == 0).sum()} days")
 
     return daily
+
+
+def load_daily_revenue(data_dir=DATA_DIR) -> pd.DataFrame:
+    """All steps in one call: Olist CSVs -> item table -> order table -> daily revenue in the analysis window."""
+    tables = load_raw_tables(data_dir)
+    orders = build_order_df(build_master_df(tables))
+    return build_daily_series(orders)

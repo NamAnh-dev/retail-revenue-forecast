@@ -1,0 +1,8 @@
+model,MAE,RMSE,WAPE,MAPE
+Naive: last week,8371.29,10975.74,24.3,27.5
+Naive: 4-week avg,8636.35,10903.53,25.07,29.51
+Ridge,8036.71,10163.94,23.33,26.85
+Random Forest,7783.28,9566.74,22.59,28.28
+Random Forest (log),7861.95,9369.27,22.82,26.02
+Gradient Boosting,8237.4,10231.81,23.91,28.57
+Gradient Boosting (tuned),7784.63,9811.34,22.6,27.43

@@ -4,6 +4,9 @@ from pathlib import Path
 ROOT_DIR   = Path(__file__).resolve().parents[1]
 DATA_DIR   = ROOT_DIR / "data"
 IMAGES_DIR = ROOT_DIR / "images"
+REPORTS_DIR = ROOT_DIR / "reports"          # result tables written by src/train.py and src/predict.py
+MODELS_DIR  = ROOT_DIR / "models"           # trained model (not in git, re-create with python -m src.train)
+MODEL_PATH  = MODELS_DIR / "forecast_model.joblib"
 
 # Analysis window (see 01_EDA.ipynb, "Data quality: which days can we trust?")
 # - Before 2017 Olist was still ramping up: very few orders, then almost none from Nov 2016 to early Jan 2017.
